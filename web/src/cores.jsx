@@ -1,0 +1,3 @@
+// Cor de destaque escolhida em Ajustes. O texto sobre ela é sempre escuro, por isso todas são claras.
+export const CORES_T = { verde: ["Verde", "#29d17f", "#45e595"], limao: ["Limão", "#c6e94b", "#d6f56a"], amarelo: ["Amarelo", "#ffc83d", "#ffd662"], coral: ["Coral", "#ff8a65", "#ffa184"], rosa: ["Rosa", "#ff8fb8", "#ffa9c8"], azul: ["Azul", "#6db8ff", "#8dc8ff"] };
+export function pintar(k) { const c = CORES_T[k] || CORES_T.verde, r = document.documentElement.style; r.setProperty("--v", c[1]); r.setProperty("--v2", c[2]); try { localStorage.cor = k || "verde"; } catch {} } pintar(localStorage.cor);

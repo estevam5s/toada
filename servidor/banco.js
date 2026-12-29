@@ -39,6 +39,7 @@ create table if not exists episodios(id text primary key, podcast_id text not nu
 create index if not exists episodios_i on episodios(podcast_id, publicado);
 create table if not exists avisos(id integer primary key, tipo text not null, texto text not null, link text not null default '', em integer not null, lido integer not null default 0);
 `);
+for (const c of ["origem text", "transferida integer"]) try { db.exec("alter table playlists add column " + c); } catch {} // listas que vieram do Spotify e agora moram aqui
 const pronto = new Map();
 const p = (s) => { let x = pronto.get(s); if (!x) pronto.set(s, (x = db.prepare(s))); return x; };
 export const todos = (s, ...a) => p(s).all(...a);

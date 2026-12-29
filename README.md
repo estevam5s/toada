@@ -10,7 +10,7 @@ No ar em https://toada.77-216-203-35.sslip.io. Só existe a tela de entrada: nã
 - Um aparelho comanda o outro. Instala como aplicativo no computador e no celular.
 - Podcasts por RSS e audiolivros, que voltam de onde pararam.
 - Spotify pela porta oficial (OAuth com PKCE): traz as suas playlists e curtidas como listas, casa com os arquivos que você tem e mostra o que falta. **Não baixa áudio do Spotify.** Tocar pela conta do Spotify vem desligado e pede conta Premium.
-- **Transferir para a VPS**: a playlist escolhida passa a morar aqui, com a ordem e a relação completa, para de seguir o Spotify e nunca toca por aquela conta. Para completar, aponte a pasta de músicas do computador: o Toada compara os nomes, envia só o que falta e liga cada arquivo ao item certo.
+- **Transferir para a VPS**: a playlist escolhida passa a morar aqui, com a ordem e a relação completa, para de seguir o Spotify e só toca por aquela conta se você aceitar. Para completar, aponte a pasta de músicas do computador: o Toada compara os nomes, envia só o que falta e liga cada arquivo ao item certo.
 - Guardar no aparelho: playlists e álbuns tocam sem internet (`web/public/sw.js`).
 - Entrar com senha, chave de acesso (digital, rosto ou YubiKey) ou código aprovado em outro aparelho (`servidor/portas.js`).
 - Repetir um trecho (tecla B), desenho do som na tela cheia e cor de destaque em Ajustes.

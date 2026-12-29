@@ -1,5 +1,5 @@
 // O tocador: fila, aleatório, repetição, passagem suave, equalizador, volume parecido, aparelhos e Spotify oficial.
-import { api, app, diz, imgDe, loja, manda, mudou, nomeAparelho, movel, pega } from "./api.jsx";
+import { api, app, diz, imgDe, loja, manda, muda, mudou, nomeAparelho, movel, pega } from "./api.jsx";
 const leLocal = (k, p) => { try { return JSON.parse(localStorage[k]) ?? p; } catch { return p; } };
 const s = leLocal("fila", {}); const uid = () => Math.random().toString(36).slice(2, 10);
 export const t = loja({ fila: s.fila || [], indice: s.indice || 0, manual: s.manual || [], contexto: s.contexto || "", nome: s.nome || "", aleatorio: !!s.aleatorio, repetir: s.repetir || "nao", volume: leLocal("volume", 1), mudo: false, tocando: false, espera: false, pos: s.pos || 0, dur: 0, vel: 1, sono: null, aparelhos: [], fora: null, erro: null, ab: null });
@@ -62,7 +62,8 @@ const naMao = () => { try { return JSON.parse(localStorage.baixadas) || {}; } ca
 let antesDeMisturar = s.antes || null;
 function seguinte() { const x = t.ler(); return x.manual[0] || x.fila[x.indice + 1] || (x.repetir === "tudo" ? x.fila[0] : null); }
 export function tocarLista(lista, i = 0, contexto = "", nome = "", op = {}) {
-  const l0 = comUid(lista), alvo = l0[i]; let l = l0.filter(toca); if (!l.length) return diz(!lista.length ? "Não há músicas para tocar." : navigator.onLine ? "Estas músicas ainda não têm arquivo na VPS. Envie os arquivos para ouvir." : "Sem internet, só toca o que está guardado neste aparelho."); if (alvo && !toca(alvo) && op.exata) return diz("Esta música ainda não tem arquivo aqui.");
+  const l0 = comUid(lista), alvo = l0[i]; let l = l0.filter(toca);
+  if (navigator.onLine && podeLigarSpotify() && (alvo && !toca(alvo) ? alvo.uri : !l.length && l0.some((f) => f.uri))) return app.por({ dialogo: { tipo: "ouvir-spotify", pedido: [lista, i, contexto, nome, op] } }); if (!l.length) return diz(!lista.length ? "Não há músicas para tocar." : navigator.onLine ? "Estas músicas ainda não têm arquivo na VPS. Envie os arquivos para ouvir." : "Sem internet, só toca o que está guardado neste aparelho."); if (alvo && !toca(alvo) && op.exata) return diz("Esta música ainda não tem arquivo aqui.");
   anotar(); const al = op.aleatorio ?? t.ler().aleatorio; antesDeMisturar = l.map((f) => f.uid); let k = Math.max(0, l.findIndex((f) => f.uid === alvo?.uid)); if (al) { const c = op.aleatorio && !op.exata ? null : l[k]; l = c ? [c, ...mistura(l.filter((f) => f !== c))] : mistura(l); k = 0; }
   t.por({ fila: l, indice: k, manual: [], contexto, nome, aleatorio: al }); ligar({ de: op.pos ?? (comPosicao(l[k]) && l[k].seg > 5 && !l[k].fim ? l[k].seg : 0) });
 }
@@ -114,6 +115,10 @@ pos.ouvir(() => { const p = pos.ler(); try { if (ms && p.d && p.s <= p.d) ms.set
 addEventListener("pagehide", () => { anotar(); guardar(); });
 
 /* ── Spotify pelo tocador oficial deles (Web Playback SDK), só para o que ainda não tem arquivo aqui ── */
+/** A conta é Premium e está ligada, mas a pessoa ainda não aceitou tocar por ela. No iPhone o tocador do Spotify não funciona dentro do navegador. */
+export const spotifyServe = () => { const e = app.ler().eu?.spotify; return !!e?.ligado && e.plano === "premium" && !iOS; };
+export const podeLigarSpotify = () => spotifyServe() && !aj().pelo_spotify;
+export async function ligarSpotify() { const r = await muda("/eu", { ajustes: { pelo_spotify: true } }); app.por((x) => ({ eu: { ...x.eu, ajustes: r.ajustes } })); }
 const sp = { p: null, id: null, ativo: false, pode: () => { const e = app.ler().eu?.spotify; return !!aj().pelo_spotify && !!e?.ligado && e.plano === "premium" && !iOS; },
   async abrir() { if (sp.id) return; await new Promise((ok, erro) => { window.onSpotifyWebPlaybackSDKReady = ok; if (window.Spotify) return ok(); const x = document.createElement("script"); x.src = "https://sdk.scdn.co/spotify-player.js"; x.onerror = () => erro(new Error("O tocador do Spotify não abriu.")); document.head.append(x); }); sp.p = new window.Spotify.Player({ name: "Toada", getOAuthToken: (f) => pega("/spotify/chave").then((r) => f(r.chave)), volume: vol() }); await new Promise((ok, erro) => { const pr = setTimeout(() => erro(new Error("O Spotify demorou para responder.")), 12000); sp.p.addListener("ready", ({ device_id }) => { clearTimeout(pr); sp.id = device_id; ok(); }); for (const e of ["initialization_error", "authentication_error", "account_error"]) sp.p.addListener(e, () => { clearTimeout(pr); erro(new Error("O Spotify recusou tocar por aqui. É preciso conta Premium.")); }); sp.p.connect(); }); let foi = false; sp.p.addListener("player_state_changed", (e) => { if (!e || !sp.ativo) return; t.por({ tocando: !e.paused, espera: e.loading }); pos.por({ s: e.position / 1000, d: e.duration / 1000 }); if (!e.paused) foi = true; if (foi && e.paused && e.position === 0 && e.track_window.previous_tracks.length) { foi = false; proxima(true); } }); setInterval(async () => { if (sp.ativo && t.ler().tocando) { const e = await sp.p.getCurrentState(); if (e) pos.por({ s: e.position / 1000, d: e.duration / 1000 }); } }, 1000); },
   async tocar(f, de) { try { await sp.abrir(); sp.p.activateElement?.(); await api("POST", "/spotify/tocar", { aparelho: sp.id, uri: f.uri, ms: de * 1000 }); sp.ativo = true; t.por({ tocando: true, espera: false }); } catch (e) { t.por({ tocando: false, espera: false }); diz(e.message); } }, pausar() { if (sp.ativo) { sp.ativo = false; sp.p?.pause(); } }, ir: (x) => sp.p?.seek(x * 1000), volume: (v) => sp.p?.setVolume(v ** 2) };

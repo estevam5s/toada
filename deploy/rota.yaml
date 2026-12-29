@@ -1,0 +1,8 @@
+http:
+  routers:
+    toada: { rule: "Host(`toada.77-216-203-35.sslip.io`)", entryPoints: [https], service: toada, tls: { certResolver: letsencrypt } }
+    toada-http: { rule: "Host(`toada.77-216-203-35.sslip.io`)", entryPoints: [http], service: toada, middlewares: [toada-https] }
+  middlewares:
+    toada-https: { redirectScheme: { scheme: https, permanent: true } }
+  services:
+    toada: { loadBalancer: { servers: [{ url: "http://toada:4200" }], responseForwarding: { flushInterval: 100ms } } }

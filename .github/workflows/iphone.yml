@@ -1,0 +1,17 @@
+# Monta o aplicativo do iPhone sem assinatura. Quem assina e instala é o xtool, no Mac do dono (ios/enviar.sh).
+name: iphone
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  montar:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16*.app 2>/dev/null | head -1)"
+          xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
+          curl -fsSL -o /tmp/xtool.zip https://github.com/xtool-org/xtool/releases/latest/download/xtool.app.zip && ditto -xk /tmp/xtool.zip /tmp/xt && find /tmp/xt -maxdepth 5 | head -20
+          X=$(find /tmp/xt -type f -path '*MacOS*' -o -type f -path '*bin/xtool' | head -1); cd ios && "$X" dev build -c release --ipa && find xtool -name '*.ipa'
+      - uses: actions/upload-artifact@v4
+        with: { name: toada-ipa, path: ios/xtool/*.ipa, retention-days: 1 }
